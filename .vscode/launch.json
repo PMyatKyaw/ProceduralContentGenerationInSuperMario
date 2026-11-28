@@ -1,0 +1,26 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "GrammarTest",
+            "request": "launch",
+            "mainClass": "levelGenerators.rhythm.GrammarTest",
+            "projectName": "ProceduralContentGenerationInSuperMario_c0b8d6f"
+        },
+        {
+            "type": "java",
+            "name": "GenerateLevel",
+            "request": "launch",
+            "mainClass": "GenerateLevel",
+            "projectName": "ProceduralContentGenerationInSuperMario_c0b8d6f"
+        },
+        {
+            "type": "venus",
+            "request": "launch",
+            "name": "Debug Current File",
+            "program": "${file}",
+            "stopOnEntry": true,
+            "openViews": []
+        }
+    ]
+}

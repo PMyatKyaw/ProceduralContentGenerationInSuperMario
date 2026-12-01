@@ -8,16 +8,18 @@ public class GeometrySmallGap extends GeometryBase {
 
 	public GeometrySmallGap(Random random) {
 		super(random);
-		addVariant(0.5);
 		addVariant(1.2);
 	}
 
 	@Override
 	protected void buildVariant(int variantNum, MarioLevelModel model, int x, int y) {
+		// Small Gap Width : 2
+		// Medium Gap Width : 4
+		// Large Gap Width : 6
+		// "y" should be groundY
 		switch (variantNum) {
 		case 0:
-			break;
-		case 1:
+			model.setRectangle(x, y, 2, 100, MarioLevelModel.EMPTY);
 			break;
 		}
 	}

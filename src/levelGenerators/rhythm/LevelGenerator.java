@@ -31,6 +31,9 @@ public class LevelGenerator implements MarioLevelGenerator {
 		// Generate two rows of solid ground
 		model.setRectangle(0, groundY, width, 2, MarioLevelModel.GROUND);
 
+		model.setRectangle(10, groundY, 3, 1, MarioLevelModel.PLATFORM);
+		model.setRectangle(10, groundY + 1, 3, 100, MarioLevelModel.PLATFORM_BACKGROUND);
+
 		// Place Mario at the beginning of the level
 		model.setBlock(1, groundY - 1, MarioLevelModel.MARIO_START);
 

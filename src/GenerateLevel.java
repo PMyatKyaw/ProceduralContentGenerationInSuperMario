@@ -1,71 +1,85 @@
 
 import java.io.IOException;
-import java.nio.file.Path;
 
-import engine.core.*;
+import engine.core.MarioGame;
+import engine.core.MarioLevelModel;
+import engine.core.MarioResult;
+import engine.core.MarioTimer;
+
+import levelGenerators.rhythm.LevelGenerator;
 import levelGenerators.rhythm.MapWriter;
 
 public class GenerateLevel {
 
+    /**
+     * Available testing modes.
+     */
+    private enum TestMode {
+        MANUAL,
+        AGENT,
+        BATCH
+    }
+
+    // Testing configuration
+    private static final TestMode TEST_MODE = TestMode.BATCH;
+    private static final int NUM_TEST_LEVELS = 100;
+
+    // Level configuration
     private static final int LEVEL_WIDTH = 150;
     private static final int LEVEL_HEIGHT = 16;
 
+    // Game configuration
     private static final int GAME_TIME = 200;
     private static final int MARIO_MODE = 0;
 
-    private static final int NUM_TEST_LEVELS = 20;
-
-    private static final boolean AUTOMATED_TESTING = true;
-    private static final boolean VISUALIZE = false;
+    private static final int GENERATION_TIME_LIMIT =
+        5 * 60 * 60 * 1000;
 
     /**
-     * Generates a new randomized rhythm-based level.
+     * Executes the selected testing mode.
+     */
+    public static void main(String[] args) throws IOException {
+
+        switch (TEST_MODE) {
+            case MANUAL -> testManually();
+            case AGENT -> testWithAgent();
+            case BATCH -> testAutomatically();
+        }
+    }
+
+    /**
+     * Generates a new independent Mario level.
      */
     private static String generateLevel() {
 
-        MarioLevelGenerator generator =
-            new levelGenerators.rhythm.LevelGenerator();
+        LevelGenerator generator = new LevelGenerator();
 
         return generator.getGeneratedLevel(
             new MarioLevelModel(
                 LEVEL_WIDTH,
                 LEVEL_HEIGHT
             ),
-            new MarioTimer(60 * 1000)
+            new MarioTimer(GENERATION_TIME_LIMIT)
         );
     }
 
     /**
-     * Saves a generated level to a text file.
+     * Generates a level and allows the user to
+     * manually control Mario.
      */
-    private static void saveLevel(
-        String level,
-        String fileName
-    ) {
-        try {
-            Path saved = MapWriter.write(
-                level,
-                "levels/kvp",
-                fileName
-            );
-
-            System.out.println("Level saved to " + saved);
-
-        } catch (IOException e) {
-            System.err.println(
-                "Could not save level: " + e.getMessage()
-            );
-        }
-    }
-
-    /**
-     * Generates a level for manual gameplay.
-     */
-    private static void testManually() {
+    private static void testManually() throws IOException {
 
         String level = generateLevel();
 
-        saveLevel(level, "lvl-1.txt");
+        System.out.println("\nGENERATED LEVEL:");
+        System.out.println(level);
+
+        // Save the generated level.
+        MapWriter.write(
+            level,
+            "levels/kvp",
+            "lvl-1.txt"
+        );
 
         MarioGame game = new MarioGame();
 
@@ -79,84 +93,230 @@ public class GenerateLevel {
     }
 
     /**
-     * Generates multiple levels and evaluates
-     * their playability using an automated agent.
+     * Generates a level and displays the AI agent
+     * playing through the level.
      */
-    private static void testAutomatically() {
+    private static void testWithAgent() throws IOException {
 
-        int completedLevels = 0;
+        String level = generateLevel();
+
+        System.out.println("\nGENERATED LEVEL:");
+        System.out.println(level);
+
+        // Save the generated level.
+        MapWriter.write(
+            level,
+            "levels/kvp",
+            "lvl-1.txt"
+        );
+
+        MarioGame game = new MarioGame();
+
+        MarioResult result = game.runGame(
+            new agents.robinBaumgarten.Agent(),
+            level,
+            GAME_TIME,
+            MARIO_MODE,
+            true
+        );
+
+        printResults(result);
+    }
+
+    /**
+     * Generates and evaluates multiple independent
+     * levels without gameplay visualization.
+     */
+    private static void testAutomatically() throws IOException {
+
+        int wins = 0;
+        int losses = 0;
+
         double totalCompletion = 0.0;
+        double totalGenerationTime = 0.0;
+        double totalGameplayTime = 0.0;
+
+        int totalCoins = 0;
+        int totalJumps = 0;
+
+        long batchStartTime = System.nanoTime();
+
+        System.out.println(
+            "\n===== AUTOMATED BATCH TESTING ====="
+        );
+
+        System.out.println(
+            "Number of levels: " + NUM_TEST_LEVELS
+        );
 
         for (int i = 1; i <= NUM_TEST_LEVELS; i++) {
 
-            System.out.println(
-                "\n========== LEVEL " + i + " =========="
+            System.out.printf(
+                "%n===== LEVEL %d / %d =====%n",
+                i,
+                NUM_TEST_LEVELS
             );
 
-            // Generate a fresh level
+            // Measure generation time.
+            long generationStartTime = System.nanoTime();
+
             String level = generateLevel();
 
-            // Save each generated level separately
-            saveLevel(level, "lvl-" + i + ".txt");
+            double generationTime =
+                (System.nanoTime() - generationStartTime)
+                / 1_000_000.0;
 
+            totalGenerationTime += generationTime;
+
+            // Save each generated level.
+            MapWriter.write(
+                level,
+                "levels/batch-tests",
+                String.format("lvl-%03d.txt", i)
+            );
+
+            // Create a fresh game and agent.
             MarioGame game = new MarioGame();
+
+            long gameplayStartTime = System.nanoTime();
 
             MarioResult result = game.runGame(
                 new agents.robinBaumgarten.Agent(),
                 level,
                 GAME_TIME,
                 MARIO_MODE,
-                VISUALIZE
+                false
             );
+
+            double gameplayTime =
+                (System.nanoTime() - gameplayStartTime)
+                / 1_000_000.0;
+
+            totalGameplayTime += gameplayTime;
+
+            // Determine whether the agent won.
+            boolean won = result.getGameStatus()
+                .toString()
+                .equals("WIN");
+
+            if (won) {
+                wins++;
+            } else {
+                losses++;
+
+                // Preserve failed levels for debugging.
+                MapWriter.write(
+                    level,
+                    "levels/batch-tests/failed",
+                    String.format("lvl-%03d.txt", i)
+                );
+            }
+
+            // Accumulate gameplay statistics.
+            totalCompletion += result.getCompletionPercentage();
+            totalCoins += result.getCurrentCoins();
+            totalJumps += result.getNumJumps();
 
             printResults(result);
 
-            totalCompletion +=
-                result.getCompletionPercentage();
+            System.out.printf(
+                "Generation time: %.2f ms%n",
+                generationTime
+            );
 
-            if (result.getGameStatus()
-                    .toString().equals("WIN")) {
+            System.out.printf(
+                "Gameplay time: %.2f ms%n",
+                gameplayTime
+            );
 
-                completedLevels++;
-            }
+            System.out.printf(
+                "Current win rate: %.2f%%%n",
+                (double) wins / i * 100.0
+            );
         }
 
-        // Calculate summary statistics
-        double successRate =
-            (double) completedLevels
-                / NUM_TEST_LEVELS * 100.0;
+        double batchTime =
+            (System.nanoTime() - batchStartTime)
+            / 1_000_000_000.0;
+
+        // Calculate aggregate statistics.
+        double winRate =
+            (double) wins / NUM_TEST_LEVELS * 100.0;
 
         double averageCompletion =
             totalCompletion / NUM_TEST_LEVELS * 100.0;
 
+        double averageCoins =
+            (double) totalCoins / NUM_TEST_LEVELS;
+
+        double averageJumps =
+            (double) totalJumps / NUM_TEST_LEVELS;
+
+        double averageGenerationTime =
+            totalGenerationTime / NUM_TEST_LEVELS;
+
+        double averageGameplayTime =
+            totalGameplayTime / NUM_TEST_LEVELS;
+
+        // Display the final batch summary.
         System.out.println(
-            "\n========== TEST SUMMARY =========="
+            "\n========================================"
         );
 
         System.out.println(
-            "Total Levels: " + NUM_TEST_LEVELS
+            "           BATCH TEST SUMMARY"
         );
 
         System.out.println(
-            "Completed Levels: " + completedLevels
+            "========================================"
         );
 
         System.out.println(
-            "Failed Levels: "
-                + (NUM_TEST_LEVELS - completedLevels)
+            "Total levels tested: " + NUM_TEST_LEVELS
+        );
+
+        System.out.println("Wins: " + wins);
+        System.out.println("Non-wins: " + losses);
+
+        System.out.printf(
+            "Win rate: %.2f%%%n",
+            winRate
         );
 
         System.out.printf(
-            "Success Rate: %.2f%%%n",
-            successRate
-        );
-
-        System.out.printf(
-            "Average Completion: %.2f%%%n",
+            "Average completion: %.2f%%%n",
             averageCompletion
+        );
+
+        System.out.printf(
+            "Average coins collected: %.2f%n",
+            averageCoins
+        );
+
+        System.out.printf(
+            "Average jumps performed: %.2f%n",
+            averageJumps
+        );
+
+        System.out.printf(
+            "Average generation time: %.2f ms%n",
+            averageGenerationTime
+        );
+
+        System.out.printf(
+            "Average gameplay time: %.2f ms%n",
+            averageGameplayTime
+        );
+
+        System.out.printf(
+            "Total batch execution time: %.2f seconds%n",
+            batchTime
         );
     }
 
+    /**
+     * Displays the gameplay results of a single level.
+     */
     public static void printResults(MarioResult result) {
 
         System.out.println(
@@ -173,15 +333,12 @@ public class GenerateLevel {
             "Lives: " + result.getCurrentLives()
             + " Coins: " + result.getCurrentCoins()
             + " Remaining Time: "
-            + (int) Math.ceil(
-                result.getRemainingTime() / 1000f
-            )
+            + (result.getRemainingTime() / 1000)
         );
 
         System.out.println(
             "Mario State: " + result.getMarioMode()
-            + " (Mushrooms: "
-            + result.getNumCollectedMushrooms()
+            + " (Mushrooms: " + result.getNumCollectedMushrooms()
             + " Fire Flowers: "
             + result.getNumCollectedFireflower() + ")"
         );
@@ -198,52 +355,11 @@ public class GenerateLevel {
             "Bricks: " + result.getNumDestroyedBricks()
             + " Jumps: " + result.getNumJumps()
             + " Max X Jump: " + result.getMaxXJump()
-            + " Max Air Time: "
-            + result.getMaxJumpAirTime()
+            + " Max Air Time: " + result.getMaxJumpAirTime()
         );
 
         System.out.println(
             "****************************************************************"
         );
     }
-
-    public static void main(String[] args) {
-
-		MarioLevelGenerator generator =
-			new levelGenerators.rhythm.LevelGenerator();
-
-		String level = generator.getGeneratedLevel(
-			new MarioLevelModel(150, 16),
-			new MarioTimer(60 * 1000)
-		);
-
-		// Print the entire generated map
-		System.out.println("\nGENERATED LEVEL:");
-		System.out.println(level);
-
-		// Save the generated map
-		try {
-			Path saved = MapWriter.write(
-				level, "levels/kvp", "lvl-1.txt"
-			);
-
-			System.out.println("\nLevel saved to " + saved);
-
-		} catch (IOException e) {
-			System.err.println(
-				"Could not save level: " + e.getMessage()
-			);
-		}
-
-		MarioGame game = new MarioGame();
-
-		// Watch the AI agent play the generated level
-		printResults(game.runGame(
-			new agents.robinBaumgarten.Agent(),
-			level,
-			200,
-			0,
-			true
-		));
-	}
 }

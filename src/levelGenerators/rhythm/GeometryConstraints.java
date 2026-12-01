@@ -22,11 +22,19 @@ public class GeometryConstraints {
     private static final int MAX_CONSECUTIVE_GEOMETRY = 2;
     private static final int MAX_CONSECUTIVE_CATEGORY = 2;
 
+    // Minimum geometry diversity targets
+    private static final int MIN_GAPS = 1;
+    private static final int MIN_PIPES = 1;
+    private static final int MIN_ENEMIES = 2;
+    private static final int MIN_ELEVATED_PLATFORMS = 1;
+
     // Maximum number of geometries per category
     private static final int MAX_GAPS = 4;
     private static final int MAX_PIPES = 4;
     private static final int MAX_ENEMIES = 4;
     private static final int MAX_ELEVATED_PLATFORMS = 3;
+
+    
 
     // Horizontal placement tracking
     private int lastGeometryEndX = -1;
@@ -167,16 +175,13 @@ public class GeometryConstraints {
      * Determines whether a category has reached
      * its maximum permitted geometry count.
      */
-    public boolean canAddCategory(
-        GeometryCategory category
-    ) {
+    public boolean canAddCategory(GeometryCategory category) {
         int count = getCategoryCount(category);
 
         return switch (category) {
             case GAP -> count < MAX_GAPS;
             case PIPE -> count < MAX_PIPES;
             case ENEMY -> count < MAX_ENEMIES;
-
             case ELEVATED_PLATFORM ->
                 count < MAX_ELEVATED_PLATFORMS;
 
@@ -270,4 +275,61 @@ public class GeometryConstraints {
 
         categoryCounts.clear();
     }
+
+    /**
+     * Returns the minimum desired number of geometries
+     * for the specified category.
+     */
+    public int getMinimumCategoryCount(
+        GeometryCategory category
+    ) {
+        return switch (category) {
+            case GAP -> MIN_GAPS;
+            case PIPE -> MIN_PIPES;
+            case ENEMY -> MIN_ENEMIES;
+
+            case ELEVATED_PLATFORM ->
+                MIN_ELEVATED_PLATFORMS;
+
+            case DECORATION -> 0;
+        };
+    }
+
+    /**
+     * Returns the number of additional geometries needed
+     * to satisfy the category's minimum target.
+     */
+    public int getCategoryDeficit(
+        GeometryCategory category
+    ) {
+        int minimum = getMinimumCategoryCount(category);
+        int current = getCategoryCount(category);
+
+        return Math.max(0, minimum - current);
+    }
+
+    /**
+     * Returns the total number of additional geometries
+     * needed to satisfy all minimum diversity targets.
+     */
+    public int getTotalDeficit() {
+        int deficit = 0;
+
+        for (GeometryCategory category :
+            GeometryCategory.values()) {
+
+            deficit += getCategoryDeficit(category);
+        }
+
+        return deficit;
+    }
+
+    /**
+     * Determines whether all minimum geometry
+     * diversity targets have been satisfied.
+     */
+    public boolean hasMinimumDiversity() {
+        return getTotalDeficit() == 0;
+    }
+
 }

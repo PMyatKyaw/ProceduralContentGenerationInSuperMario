@@ -55,7 +55,10 @@ public class GeometryGrammar {
     private void initializeGrammar() {
 
         // Moving productions
-        addRule(MOVING, FLAT_GROUND, 1.00);
+        addRule(MOVING, FLAT_GROUND, 0.45);
+        addRule(MOVING, COIN_TRAIL, 0.30);
+        addRule(MOVING, OVERHEAD_BRICKS, 0.15);
+        addRule(MOVING, QUESTION_BLOCK, 0.10);
 
         // Balanced jumping productions
         addRule(JUMPING, GAP, 0.25);

@@ -51,14 +51,14 @@ public class TerminalSymbolGeometryGenerator {
 				GrammarSymbol waitGeometry = this.geometryGrammar.expand(GrammarSymbol.WAITING);
 				System.out.printf("WAIT %.2f -> %.2f => %s\n", previous_end_time, move_state.startTime(), waitGeometry);
 
-				// TODO
+				// TODO: We may or amy not need to fix how x is inputted
 				this.buildGeometry(waitGeometry, (int) previous_end_time * 5, groundY);
 			}
 
 			GrammarSymbol moveGeometry = this.geometryGrammar.expand(GrammarSymbol.MOVING);
 			System.out.printf("MOVE %.2f -> %.2f => %s\n", move_state.startTime(), move_state.endTime(), moveGeometry);
 
-			// TODO
+			// TODO: We may or amy not need to fix how x is inputted
 			this.buildGeometry(moveGeometry, (int) move_state.startTime() * 5, groundY);
 
 			previous_end_time = move_state.endTime();
@@ -72,7 +72,7 @@ public class TerminalSymbolGeometryGenerator {
 			GrammarSymbol jumpGeometry = this.geometryGrammar.expand(GrammarSymbol.JUMPING);
 			System.out.printf("JUMP %.2f -> %.2f => %s\n", jump_state.startTime(), jump_state.endTime(), jumpGeometry);
 
-			// TODO
+			// TODO: We may or amy not need to fix how x is inputted
 			this.buildGeometry(jumpGeometry, (int) jump_state.startTime() * 5, groundY);
 		}
 	}
@@ -100,5 +100,4 @@ public class TerminalSymbolGeometryGenerator {
 			return 0; // groundY
 		}
 	}
-
 }

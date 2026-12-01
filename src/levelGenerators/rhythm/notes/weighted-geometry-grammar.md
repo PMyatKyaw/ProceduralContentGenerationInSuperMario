@@ -49,4 +49,4 @@ ElevatedPlatform
 
 ## Weighted Geometry Grammar Graph
 
-![Weighted Geometry Grammar Graph](./Mario-PCG.png)
+![Weighted Geometry Grammar Graph](Mario-PCG.png)

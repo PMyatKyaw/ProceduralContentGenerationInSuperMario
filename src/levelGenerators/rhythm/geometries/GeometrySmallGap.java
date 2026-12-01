@@ -1,12 +1,12 @@
-package levelGenerators.rhythm.mapGeometries;
+package levelGenerators.rhythm.geometries;
 
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
 
-public class GeometryMediumGap extends GeometryBase {
+public class GeometrySmallGap extends GeometryBase {
 
-	public GeometryMediumGap(Random random) {
+	public GeometrySmallGap(Random random) {
 		super(random);
 		addVariant(1.2);
 	}
@@ -19,7 +19,7 @@ public class GeometryMediumGap extends GeometryBase {
 		// "y" should be groundY
 		switch (variantNum) {
 		case 0:
-			model.setRectangle(x, y, 4, 100, MarioLevelModel.EMPTY);
+			model.setRectangle(x, y, 2, 100, MarioLevelModel.EMPTY);
 			break;
 		}
 	}

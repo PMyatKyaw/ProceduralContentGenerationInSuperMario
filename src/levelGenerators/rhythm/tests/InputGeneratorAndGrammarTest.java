@@ -1,18 +1,22 @@
-package levelGenerators.rhythm;
+package levelGenerators.rhythm.tests;
 
 import java.util.List;
 
-public class Combined {
+import levelGenerators.rhythm.GeometryGrammar;
+import levelGenerators.rhythm.GrammarSymbol;
+import levelGenerators.rhythm.InputGenerator;
+
+public class InputGeneratorAndGrammarTest {
 	private final GeometryGrammar geometryGrammar;
 	private final InputGenerator inputGenerator;
 
-	public Combined() {
+	public InputGeneratorAndGrammarTest() {
 		this.geometryGrammar = new GeometryGrammar();
 		this.inputGenerator = new InputGenerator();
 	}
 
 	public static void main(String[] args) {
-		new Combined().run();
+		new InputGeneratorAndGrammarTest().run();
 	}
 
 	private void run() {

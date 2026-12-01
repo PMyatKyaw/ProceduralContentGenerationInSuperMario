@@ -6,9 +6,9 @@ import java.util.Map;
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
-import levelGenerators.rhythm.mapGeometries.*;
+import levelGenerators.rhythm.geometries.*;
 
-public class TerminalSymbolGeometryGenerator {
+public class GeometryGenerator {
 	// let's assume we have a level filled with ground, mario-start,
 	// and mario-finish already
 
@@ -18,7 +18,7 @@ public class TerminalSymbolGeometryGenerator {
 	private final Map<GrammarSymbol, GeometryBase> geometries;
 	private MarioLevelModel model;
 
-	public TerminalSymbolGeometryGenerator(MarioLevelModel model) {
+	public GeometryGenerator(MarioLevelModel model) {
 		this.model = model;
 		this.inputGenerator = new InputGenerator();
 		this.geometryGrammar = new GeometryGrammar();

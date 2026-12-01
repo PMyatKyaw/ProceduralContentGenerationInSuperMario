@@ -1,4 +1,4 @@
-package levelGenerators.rhythm.mapGeometries;
+package levelGenerators.rhythm.geometries;
 
 import java.util.ArrayList;
 import java.util.List;

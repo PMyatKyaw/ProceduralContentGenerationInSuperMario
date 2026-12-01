@@ -1,12 +1,12 @@
-package levelGenerators.rhythm.mapGeometries;
+package levelGenerators.rhythm.geometries;
 
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
 
-public class GeometryHighLedge extends GeometryBase {
+public class GeometryLowLedge extends GeometryBase {
 
-	public GeometryHighLedge(Random random) {
+	public GeometryLowLedge(Random random) {
 		super(random);
 		addVariant(1.2);
 		addVariant(0.5);
@@ -20,11 +20,11 @@ public class GeometryHighLedge extends GeometryBase {
 		switch (variantNum) {
 		case 0:
 			model.setRectangle(x, y, 4, 1, MarioLevelModel.PYRAMID_BLOCK);
-			model.setRectangle(x, y + 4, 4, 100, MarioLevelModel.EMPTY);
+			model.setRectangle(x, y + 2, 4, 100, MarioLevelModel.EMPTY);
 			break;
 		case 1:
 			model.setRectangle(x, y, 4, 1, MarioLevelModel.PYRAMID_BLOCK);
-			model.setRectangle(x - 1, y + 4, 6, 100, MarioLevelModel.EMPTY);
+			model.setRectangle(x - 1, y + 2, 6, 100, MarioLevelModel.EMPTY);
 			break;
 		}
 	}

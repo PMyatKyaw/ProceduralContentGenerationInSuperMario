@@ -28,10 +28,10 @@ public class GenerateLevel {
 		// printResults(game.playGame(level, 200, 0));
 //		printResults(game.runGame(new agents.robinBaumgarten.Agent(), level, 20, 0, true));
 
-		// Write the file first
+		// Write the file first and then use the written file to generate level
 		try {
 			Path saved = MapWriter.write(level, "levels/kvp", "lvl-1.txt");
-			System.out.println("Level saved to " + saved);
+			System.out.println("\nLevel saved to " + saved + '\n');
 		} catch (IOException e) {
 			System.err.println("Could not save level: " + e.getMessage());
 		}

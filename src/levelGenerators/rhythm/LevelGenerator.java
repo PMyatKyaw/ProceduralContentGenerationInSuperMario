@@ -5,9 +5,6 @@ import engine.core.MarioLevelModel;
 import engine.core.MarioTimer;
 
 public class LevelGenerator implements MarioLevelGenerator {
-
-//	private String levelStr;
-
 	/**
 	 * Generates a playable Mario level
 	 *
@@ -21,9 +18,6 @@ public class LevelGenerator implements MarioLevelGenerator {
 		// Retrieve the dimensions of the level
 		int width = model.getWidth();
 		int height = model.getHeight();
-
-		System.out.println(width);
-		System.out.println(height);
 
 		// Initialize the level with empty tiles
 		model.clearMap();
@@ -40,13 +34,9 @@ public class LevelGenerator implements MarioLevelGenerator {
 		// Place the exit at the end of the level
 		model.setBlock(width - 2, groundY - 1, MarioLevelModel.MARIO_EXIT);
 
-//		// Get the string of the level (Used for writing)
-//		this.levelStr = model.getMap();
-//		// Return the completed level
-//		return this.levelStr;
-
-		TerminalSymbolGeometryGenerator tsgg = new TerminalSymbolGeometryGenerator(model);
-		tsgg.run();
+		// Decorate level with geometry according to our grammar
+		GeometryGenerator geometryGenerator = new GeometryGenerator(model);
+		geometryGenerator.run();
 
 		// Return the completed level
 		return model.getMap();
@@ -56,13 +46,4 @@ public class LevelGenerator implements MarioLevelGenerator {
 	public String getGeneratorName() {
 		return "Rhythm-Based Level Generator";
 	}
-
-//	public void writeMap() {
-//		try {
-//			Path saved = MapWriter.write(this.levelStr, "levels/kvp", "lvl-1.txt");
-//			System.out.println("Level saved to " + saved);
-//		} catch (IOException e) {
-//			System.err.println("Could not save level: " + e.getMessage());
-//		}
-//	}
 }

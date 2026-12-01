@@ -1,12 +1,12 @@
-package levelGenerators.rhythm.mapGeometries;
+package levelGenerators.rhythm.geometries;
 
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
 
-public class GeometryShortPipe extends GeometryBase {
+public class GeometryTallPipe extends GeometryBase {
 
-	public GeometryShortPipe(Random random) {
+	public GeometryTallPipe(Random random) {
 		super(random);
 		addVariant(1.2);
 		addVariant(0.5);
@@ -17,10 +17,10 @@ public class GeometryShortPipe extends GeometryBase {
 		// "y" should be groundY
 		switch (variantNum) {
 		case 0:
-			model.setRectangle(x, y - 2, 2, 2, MarioLevelModel.PIPE);
+			model.setRectangle(x, y - 3, 2, 3, MarioLevelModel.PIPE);
 			break;
 		case 1:
-			model.setRectangle(x, y - 1, 2, 2, MarioLevelModel.PIPE);
+			model.setRectangle(x, y - 4, 2, 4, MarioLevelModel.PIPE);
 			break;
 		}
 	}

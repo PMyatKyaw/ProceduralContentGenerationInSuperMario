@@ -8,12 +8,15 @@ when all associated constraints are satisfied.
 ### Player Action Production Rules
 
 ```text
-Moving   → FlatGround          [1.00]
+Moving   → FlatGround          [0.45]
+         | Coin Trail          [0.30]
+         | Overhead Bricks     [0.15]
+         | Question Block      [0.10]
 
-Jumping  → Gap                 [0.40]
+Jumping  → Gap                 [0.25]
          | Pipe                [0.25]
-         | Enemy               [0.20]
-         | ElevatedPlatform    [0.15]
+         | Enemy               [0.25]
+         | ElevatedPlatform    [0.25]
 
 Waiting  → RestPlatform        [1.00]
 ```

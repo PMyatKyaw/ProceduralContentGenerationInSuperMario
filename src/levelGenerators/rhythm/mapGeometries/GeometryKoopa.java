@@ -17,11 +17,11 @@ public class GeometryKoopa extends GeometryBase {
 		// "y" should be groundY - 1
 		switch (variantNum) {
 		case 0: // single koopa
-			model.setBlock(x, y, MarioLevelModel.GOOMBA);
+			model.setBlock(x, y, MarioLevelModel.GREEN_KOOPA);
 			break;
 		case 1: // double koopa
-			model.setBlock(x, y, MarioLevelModel.GOOMBA);
-			model.setBlock(x + 2, y, MarioLevelModel.GOOMBA);
+			model.setBlock(x, y, MarioLevelModel.GREEN_KOOPA);
+			model.setBlock(x + 2, y, MarioLevelModel.GREEN_KOOPA);
 			break;
 		}
 	}

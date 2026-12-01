@@ -3,24 +3,42 @@ package levelGenerators.rhythm.geometries;
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
+import levelGenerators.rhythm.GeometryCategory;
 
 public class GeometryMediumGap extends GeometryBase {
 
-	public GeometryMediumGap(Random random) {
-		super(random);
-		addVariant(1.2);
-	}
+    private static final int WIDTH = 4;
+
+    public GeometryMediumGap(Random random) {
+        super(random);
+
+        addVariant(
+            1.2,    	// Weight
+            WIDTH,  		 // Width
+            0,      	// Height
+            2,      	// Depth
+            1.0f    // Minimum jump duration
+        );
+    }
+
+    @Override
+    protected void buildVariant(
+        int variantNum,
+        MarioLevelModel model,
+        int x,
+        int y
+    ) {
+        model.setRectangle(
+            x,
+            y,
+            WIDTH,
+            model.getHeight() - y,
+            MarioLevelModel.EMPTY
+        );
+    }
 
 	@Override
-	protected void buildVariant(int variantNum, MarioLevelModel model, int x, int y) {
-		// Small Gap Width : 2
-		// Medium Gap Width : 4
-		// Large Gap Width : 6
-		// "y" should be groundY
-		switch (variantNum) {
-		case 0:
-			model.setRectangle(x, y, 4, 100, MarioLevelModel.EMPTY);
-			break;
-		}
+	public GeometryCategory getCategory() {
+		return GeometryCategory.GAP;
 	}
 }

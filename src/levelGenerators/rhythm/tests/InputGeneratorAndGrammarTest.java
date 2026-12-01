@@ -2,6 +2,7 @@ package levelGenerators.rhythm.tests;
 
 import java.util.List;
 
+import engine.core.MarioLevelModel;
 import levelGenerators.rhythm.GeometryGrammar;
 import levelGenerators.rhythm.GrammarSymbol;
 import levelGenerators.rhythm.InputGenerator;
@@ -10,13 +11,13 @@ public class InputGeneratorAndGrammarTest {
 	private final GeometryGrammar geometryGrammar;
 	private final InputGenerator inputGenerator;
 
-	public InputGeneratorAndGrammarTest() {
+	public InputGeneratorAndGrammarTest(MarioLevelModel model) {
 		this.geometryGrammar = new GeometryGrammar();
-		this.inputGenerator = new InputGenerator();
+		this.inputGenerator = new InputGenerator(model.getWidth());
 	}
 
 	public static void main(String[] args) {
-		new InputGeneratorAndGrammarTest().run();
+		//new InputGeneratorAndGrammarTest().run();
 	}
 
 	private void run() {

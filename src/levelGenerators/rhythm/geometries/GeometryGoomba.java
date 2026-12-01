@@ -3,26 +3,47 @@ package levelGenerators.rhythm.geometries;
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
+import levelGenerators.rhythm.GeometryCategory;
 
 public class GeometryGoomba extends GeometryBase {
 
-	public GeometryGoomba(Random random) {
-		super(random);
-		addVariant(1.2);
-		addVariant(0.5);
-	}
+    public GeometryGoomba(Random random) {
+        super(random);
+
+        addVariant(
+            1.2,    // Weight
+            1,      // Width
+            1,      // Height
+            0,      // Depth
+            0.5f    // Minimum jump duration
+        );
+    }
+
+    @Override
+    public int getYOffset() {
+        return -1;
+    }
+
+    @Override
+    protected void buildVariant(
+        int variantNum,
+        MarioLevelModel model,
+        int x,
+        int y
+    ) {
+        switch (variantNum) {
+            case 0:
+                model.setBlock(
+                    x,
+                    y,
+                    MarioLevelModel.GOOMBA
+                );
+                break;
+        }
+    }
 
 	@Override
-	protected void buildVariant(int variantNum, MarioLevelModel model, int x, int y) {
-		// "y" should be groundY - 1
-		switch (variantNum) {
-		case 0: // single goomba
-			model.setBlock(x, y, MarioLevelModel.GOOMBA);
-			break;
-		case 1: // double goomba
-			model.setBlock(x, y, MarioLevelModel.GOOMBA);
-			model.setBlock(x + 1, y, MarioLevelModel.GOOMBA);
-			break;
-		}
+	public GeometryCategory getCategory() {
+		return GeometryCategory.ENEMY;
 	}
 }

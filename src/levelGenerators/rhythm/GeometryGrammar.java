@@ -1,3 +1,4 @@
+
 package levelGenerators.rhythm;
 
 import java.util.ArrayList;
@@ -5,6 +6,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Objects;
+import java.util.function.Predicate;
 
 import static levelGenerators.rhythm.GrammarSymbol.*;
 
@@ -14,16 +17,29 @@ public class GeometryGrammar {
     private final Random random;
 
     public GeometryGrammar() {
-        graph = new EnumMap<>(GrammarSymbol.class);
-        random = new Random();
+        this(new Random());
+    }
+
+    public GeometryGrammar(Random random) {
+        this.graph = new EnumMap<>(GrammarSymbol.class);
+        this.random = Objects.requireNonNull(random);
 
         initializeGrammar();
     }
 
+    /**
+     * Registers a weighted production rule.
+     */
     private void addRule(
-            GrammarSymbol source,
-            GrammarSymbol target,
-            double weight) {
+        GrammarSymbol source,
+        GrammarSymbol target,
+        double weight
+    ) {
+        if (!Double.isFinite(weight) || weight <= 0) {
+            throw new IllegalArgumentException(
+                "Production weight must be positive and finite."
+            );
+        }
 
         ProductionRule rule =
             new ProductionRule(source, target, weight);
@@ -33,16 +49,19 @@ public class GeometryGrammar {
         ).add(rule);
     }
 
+    /**
+     * Initializes all grammar production rules.
+     */
     private void initializeGrammar() {
 
         // Moving productions
         addRule(MOVING, FLAT_GROUND, 1.00);
 
-        // Jumping productions
-        addRule(JUMPING, GAP, 0.40);
+        // Balanced jumping productions
+        addRule(JUMPING, GAP, 0.25);
         addRule(JUMPING, PIPE, 0.25);
-        addRule(JUMPING, ENEMY, 0.20);
-        addRule(JUMPING, ELEVATED_PLATFORM, 0.15);
+        addRule(JUMPING, ENEMY, 0.25);
+        addRule(JUMPING, ELEVATED_PLATFORM, 0.25);
 
         // Waiting productions
         addRule(WAITING, REST_PLATFORM, 1.00);
@@ -65,13 +84,88 @@ public class GeometryGrammar {
         addRule(ELEVATED_PLATFORM, HIGH_LEDGE, 0.25);
     }
 
+    /**
+     * Expands a grammar symbol without constraints.
+     */
     public GrammarSymbol expand(GrammarSymbol symbol) {
-        // Base case: a terminal symbol has been reached
+        return expand(symbol, terminal -> true);
+    }
+
+    /**
+     * Expands a grammar symbol while considering
+     * terminal geometry constraints.
+     *
+     * Returns null if no valid production exists.
+     */
+    public GrammarSymbol expand(
+        GrammarSymbol symbol,
+        Predicate<GrammarSymbol> constraint
+    ) {
+        // Base case: terminal symbol
         if (symbol.isTerminal()) {
-            return symbol;
+            return constraint.test(symbol)
+                ? symbol
+                : null;
         }
 
-        // Retrieve all outgoing production rules
+        List<ProductionRule> rules = getRules(symbol);
+
+        List<ProductionRule> validRules =
+            new ArrayList<>();
+
+        // Only retain productions that can reach
+        // at least one valid terminal symbol.
+        for (ProductionRule rule : rules) {
+
+            if (canExpand(rule.getTarget(), constraint)) {
+                validRules.add(rule);
+            }
+        }
+
+        // No valid terminal geometry is available.
+        if (validRules.isEmpty()) {
+            return null;
+        }
+
+        ProductionRule selected = selectRule(validRules);
+
+        return expand(
+            selected.getTarget(),
+            constraint
+        );
+    }
+
+    /**
+     * Determines whether a symbol can eventually
+     * expand into a valid terminal symbol.
+     */
+    private boolean canExpand(
+        GrammarSymbol symbol,
+        Predicate<GrammarSymbol> constraint
+    ) {
+        if (symbol.isTerminal()) {
+            return constraint.test(symbol);
+        }
+
+        for (ProductionRule rule : getRules(symbol)) {
+
+            if (canExpand(
+                rule.getTarget(),
+                constraint
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Retrieves all outgoing production rules.
+     */
+    private List<ProductionRule> getRules(
+        GrammarSymbol symbol
+    ) {
         List<ProductionRule> rules = graph.get(symbol);
 
         if (rules == null || rules.isEmpty()) {
@@ -80,32 +174,31 @@ public class GeometryGrammar {
             );
         }
 
-        // Select a production based on its weight
-        ProductionRule selected = selectRule(rules);
-
-        // Expand the selected production recursively
-        return expand(selected.getTarget());
+        return rules;
     }
 
-    private ProductionRule selectRule(List<ProductionRule> rules) {
-
-        double totalWeight = 0.0;
-
-        // Calculate the total outgoing weight.
-        for (ProductionRule rule : rules) {
-            totalWeight += rule.getWeight();
-        }
-
-        if (totalWeight <= 0.0) {
-            throw new IllegalStateException(
+    /**
+     * Performs weighted random selection among
+     * eligible production rules.
+     */
+    private ProductionRule selectRule(
+        List<ProductionRule> rules
+    ) {
+        if (rules.isEmpty()) {
+            throw new IllegalArgumentException(
                 "No selectable production rules."
             );
         }
 
-        // Generate a random value between 0 and totalWeight.
-        double value = random.nextDouble() * totalWeight;
+        double totalWeight = 0.0;
 
-        // Find the production containing the random value.
+        for (ProductionRule rule : rules) {
+            totalWeight += rule.getWeight();
+        }
+
+        double value =
+            random.nextDouble() * totalWeight;
+
         for (ProductionRule rule : rules) {
 
             value -= rule.getWeight();
@@ -115,8 +208,7 @@ public class GeometryGrammar {
             }
         }
 
-        throw new IllegalStateException(
-            "Unable to select production rule."
-        );
+        // Protect against floating-point rounding errors.
+        return rules.get(rules.size() - 1);
     }
 }

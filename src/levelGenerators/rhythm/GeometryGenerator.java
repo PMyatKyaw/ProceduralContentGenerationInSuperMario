@@ -1,103 +1,404 @@
+
 package levelGenerators.rhythm;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
 import engine.core.MarioLevelModel;
+
 import levelGenerators.rhythm.geometries.*;
+import levelGenerators.rhythm.geometries.GeometryBase.GeometryVariant;
 
 public class GeometryGenerator {
-	// let's assume we have a level filled with ground, mario-start,
-	// and mario-finish already
 
-	private final InputGenerator inputGenerator;
-	private final GeometryGrammar geometryGrammar;
-	// One geometry object per terminal symbol, created once and reused
-	private final Map<GrammarSymbol, GeometryBase> geometries;
-	private MarioLevelModel model;
+    private static final float TILES_PER_SECOND = 5.0f;
 
-	public GeometryGenerator(MarioLevelModel model) {
-		this.model = model;
-		this.inputGenerator = new InputGenerator();
-		this.geometryGrammar = new GeometryGrammar();
+    private final InputGenerator inputGenerator;
+    private final GeometryGrammar geometryGrammar;
+    private final GeometryConstraints constraints;
 
-		// all geometries share one Random
-		Random random = new Random();
-		this.geometries = new EnumMap<>(GrammarSymbol.class);
-		this.geometries.put(GrammarSymbol.REST_PLATFORM, new GeometryRestPlatform(random));
-		this.geometries.put(GrammarSymbol.SMALL_GAP, new GeometrySmallGap(random));
-		this.geometries.put(GrammarSymbol.MEDIUM_GAP, new GeometryMediumGap(random));
-		this.geometries.put(GrammarSymbol.LARGE_GAP, new GeometryLargeGap(random));
-		this.geometries.put(GrammarSymbol.SHORT_PIPE, new GeometryShortPipe(random));
-		this.geometries.put(GrammarSymbol.TALL_PIPE, new GeometryTallPipe(random));
-		this.geometries.put(GrammarSymbol.GOOMBA, new GeometryGoomba(random));
-		this.geometries.put(GrammarSymbol.KOOPA, new GeometryKoopa(random));
-		this.geometries.put(GrammarSymbol.LOW_LEDGE, new GeometryLowLedge(random));
-		this.geometries.put(GrammarSymbol.HIGH_LEDGE, new GeometryHighLedge(random));
-	}
+    private final Map<GrammarSymbol, GeometryBase> geometries;
+    private final MarioLevelModel model;
 
-	public void run() {
-		int height = this.model.getHeight();
-		int groundY = height - 2;
+    public GeometryGenerator(MarioLevelModel model) {
+        this.model = model;
+        this.inputGenerator = new InputGenerator(model.getWidth());
+        this.geometryGrammar = new GeometryGrammar();
+        this.constraints = new GeometryConstraints();
 
-		System.out.println("\nMOVE STATES");
-		List<InputGenerator.InputState> move_states = this.inputGenerator.getStates();
+        this.geometries = new EnumMap<>(GrammarSymbol.class);
 
-		float previous_end_time = 0f;
-		for (InputGenerator.InputState move_state : move_states) {
-			if (move_state.startTime() > previous_end_time) {
-				GrammarSymbol waitGeometry = this.geometryGrammar.expand(GrammarSymbol.WAITING);
-				System.out.printf("WAIT %.2f -> %.2f => %s\n", previous_end_time, move_state.startTime(), waitGeometry);
+        initializeGeometries();
+    }
 
-				// TODO: We may or amy not need to fix how x is inputted
-				this.buildGeometry(waitGeometry, (int) previous_end_time * 5, groundY);
-			}
+    /**
+     * Registers the geometry associated with each
+     * terminal grammar symbol.
+     */
+    private void initializeGeometries() {
+        Random random = new Random();
 
-			GrammarSymbol moveGeometry = this.geometryGrammar.expand(GrammarSymbol.MOVING);
-			System.out.printf("MOVE %.2f -> %.2f => %s\n", move_state.startTime(), move_state.endTime(), moveGeometry);
+        geometries.put(
+            GrammarSymbol.REST_PLATFORM,
+            new GeometryRestPlatform(random)
+        );
 
-			// TODO: We may or amy not need to fix how x is inputted
-			this.buildGeometry(moveGeometry, (int) move_state.startTime() * 5, groundY);
+        geometries.put(
+            GrammarSymbol.SMALL_GAP,
+            new GeometrySmallGap(random)
+        );
 
-			previous_end_time = move_state.endTime();
+        geometries.put(
+            GrammarSymbol.MEDIUM_GAP,
+            new GeometryMediumGap(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.LARGE_GAP,
+            new GeometryLargeGap(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.SHORT_PIPE,
+            new GeometryShortPipe(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.TALL_PIPE,
+            new GeometryTallPipe(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.GOOMBA,
+            new GeometryGoomba(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.KOOPA,
+            new GeometryKoopa(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.LOW_LEDGE,
+            new GeometryLowLedge(random)
+        );
+
+        geometries.put(
+            GrammarSymbol.HIGH_LEDGE,
+            new GeometryHighLedge(random)
+        );
+    }
+
+    /**
+     * Generates geometry from the rhythm actions.
+     * Assumes the model starts with flat ground.
+     */
+    public void run() {
+        int groundY = model.getHeight() - 2;
+
+        constraints.reset();
+
+        int attemptedPlacements = 0;
+        int successfulPlacements = 0;
+
+        for (InputGenerator.InputState action : getActions()) {
+
+            int x = timeToX(action.startTime());
+
+            float duration =
+                action.endTime() - action.startTime();
+
+            // Map input states to grammar symbols.
+            GrammarSymbol symbol = switch (action.state()) {
+                case MOVING -> GrammarSymbol.MOVING;
+                case WAITING -> GrammarSymbol.WAITING;
+                case JUMP -> GrammarSymbol.JUMPING;
+            };
+
+            // Moving preserves existing flat ground.
+            if (symbol == GrammarSymbol.MOVING) {
+                continue;
+            }
+
+            attemptedPlacements++;
+
+            if (generateGeometry(symbol, x, groundY, duration)) {
+                successfulPlacements++;
+            }
+        }
+
+        printGenerationSummary(
+            attemptedPlacements,
+            successfulPlacements
+        );
+    }
+
+    /**
+     * Expands the grammar using only eligible geometry
+     * productions and builds a valid geometry variant.
+     */
+    private boolean generateGeometry(
+        GrammarSymbol action,
+        int x,
+        int groundY,
+        float duration
+    ) {
+        System.out.printf(
+            "%nGenerating %s at x=%d, duration=%.2f%n",
+            action, x, duration
+        );
+
+        // Filter invalid geometries before grammar selection.
+        GrammarSymbol terminal = geometryGrammar.expand(
+            action,
+            symbol -> canGenerateGeometry(
+                symbol,
+                action,
+                x,
+                groundY,
+                duration
+            )
+        );
+
+        // No eligible terminal geometry exists.
+        if (terminal == null) {
+            System.out.printf(
+                "  FAILED: No valid geometry at x=%d%n",
+                x
+            );
+
+            return false;
+        }
+
+        GeometryBase geometry = geometries.get(terminal);
+        GeometryCategory category = geometry.getCategory();
+
+        // Select a weighted variant from eligible variants.
+        GeometryVariant variant = geometry.pickVariant(
+            candidate -> isValidVariant(
+                action,
+                geometry,
+                candidate,
+                x,
+                groundY,
+                duration
+            )
+        );
+
+        if (variant == null) {
+            System.out.printf(
+                "  FAILED: No valid variant for %s%n",
+                terminal
+            );
+
+            return false;
+        }
+
+        // Build the exact variant that passed validation.
+        geometry.buildGeometry(
+            variant,
+            model,
+            x,
+            groundY
+        );
+
+        // Record the successful placement.
+        constraints.recordPlacement(
+            terminal,
+            category,
+            variant,
+            x
+        );
+
+        System.out.printf(
+            "  ACCEPTED: %s at x=%d, variant=%d, "
+                + "width=%d, height=%d%n",
+            terminal,
+            x,
+            variant.id(),
+            variant.width(),
+            variant.height()
+        );
+
+        return true;
+    }
+
+    /**
+	 * Determines whether a terminal geometry satisfies
+	 * diversity constraints and has a valid variant.
+	 */
+	private boolean canGenerateGeometry(
+		GrammarSymbol terminal,
+		GrammarSymbol action,
+		int x,
+		int groundY,
+		float duration
+	) {
+		GeometryBase geometry = geometries.get(terminal);
+
+		if (geometry == null) {
+			return false;
 		}
 
-		System.out.println("\nJUMP STATES");
-		List<InputGenerator.InputState> jump_states = this.inputGenerator.getJumps();
-		System.out.println(jump_states);
-
-		for (InputGenerator.InputState jump_state : jump_states) {
-			GrammarSymbol jumpGeometry = this.geometryGrammar.expand(GrammarSymbol.JUMPING);
-			System.out.printf("JUMP %.2f -> %.2f => %s\n", jump_state.startTime(), jump_state.endTime(), jumpGeometry);
-
-			// TODO: We may or amy not need to fix how x is inputted
-			this.buildGeometry(jumpGeometry, (int) jump_state.startTime() * 5, groundY);
+		// Check all diversity constraints.
+		if (!constraints.canGenerate(
+			terminal,
+			geometry.getCategory()
+		)) {
+			return false;
 		}
+
+		// Determine whether at least one valid variant exists.
+		return geometry.hasValidVariant(
+			variant -> isValidVariant(
+				action,
+				geometry,
+				variant,
+				x,
+				groundY,
+				duration
+			)
+		);
 	}
 
-	// y must be inputted as groundY
-	private void buildGeometry(GrammarSymbol type, int x, int y) {
-		GeometryBase geometry = this.geometries.get(type);
-		if (geometry == null) { // FLAT_GROUND: do nothing
-			return;
-		}
-		geometry.buildGeometry(this.model, x, y + this.yOffset(type));
+    /**
+	 * Determines whether an individual geometry variant
+	 * satisfies placement and jump requirements.
+	 */
+	private boolean isValidVariant(
+		GrammarSymbol action,
+		GeometryBase geometry,
+		GeometryVariant variant,
+		int x,
+		int groundY,
+		float duration
+	) {
+		boolean validPlacement = constraints.canPlace(
+			geometry.getCategory(),
+			variant,
+			model,
+			x,
+			groundY
+		);
+
+		boolean validJump =
+			action != GrammarSymbol.JUMPING
+			|| geometry.isJumpCompatible(
+				variant,
+				duration
+			);
+
+		return validPlacement && validJump;
 	}
 
-	// some geometry expects its own "y" (see the comments in each geometry class)
-	private int yOffset(GrammarSymbol type) {
-		switch (type) {
-		case GOOMBA:
-		case KOOPA:
-			return -1; // groundY - 1
-		case LOW_LEDGE:
-			return -2; // groundY - 2
-		case HIGH_LEDGE:
-			return -4; // groundY - 4
-		default:
-			return 0; // groundY
-		}
-	}
+    /**
+     * Combines rhythm actions in chronological order.
+     */
+    private List<InputGenerator.InputState> getActions() {
+
+        List<InputGenerator.InputState> actions =
+            new ArrayList<>();
+
+        actions.addAll(inputGenerator.getStates());
+        actions.addAll(inputGenerator.getJumps());
+
+        actions.sort(
+            Comparator.comparingDouble(
+                InputGenerator.InputState::startTime
+            )
+        );
+
+        return actions;
+    }
+
+    /**
+     * Converts movement time into horizontal position.
+     * Waiting does not increase horizontal distance.
+     */
+    private int timeToX(float time) {
+        float movingTime = 0.0f;
+
+        for (InputGenerator.InputState state :
+             inputGenerator.getStates()) {
+
+            if (state.startTime() >= time) {
+                break;
+            }
+
+            if (state.state() != InputGenerator.State.MOVING) {
+                continue;
+            }
+
+            float endTime = Math.min(
+                state.endTime(),
+                time
+            );
+
+            movingTime += Math.max(
+                0.0f,
+                endTime - state.startTime()
+            );
+        }
+
+        return (int) (
+            movingTime * TILES_PER_SECOND
+        );
+    }
+
+    /**
+     * Displays generation and geometry diversity statistics.
+     */
+    private void printGenerationSummary(
+        int attemptedPlacements,
+        int successfulPlacements
+    ) {
+        System.out.println("\n===== GENERATION SUMMARY =====");
+
+        System.out.println(
+            "Level width: " + model.getWidth()
+        );
+
+        System.out.println(
+            "Generated jumps: " + inputGenerator.getJumps().size()
+        );
+
+        System.out.println(
+            "Attempted placements: " + attemptedPlacements
+        );
+
+        System.out.println(
+            "Successful placements: " + successfulPlacements
+        );
+
+        System.out.println(
+            "Failed placements: "
+                + (attemptedPlacements - successfulPlacements)
+        );
+
+        double successRate = attemptedPlacements == 0
+            ? 0.0
+            : (double) successfulPlacements
+                / attemptedPlacements * 100.0;
+
+        System.out.printf(
+            "Placement success rate: %.2f%%%n",
+            successRate
+        );
+
+        System.out.println("\n===== GEOMETRY DISTRIBUTION =====");
+
+        for (GeometryCategory category :
+             GeometryCategory.values()) {
+
+            System.out.printf(
+                "%-20s %d%n",
+                category,
+                constraints.getCategoryCount(category)
+            );
+        }
+    }
 }

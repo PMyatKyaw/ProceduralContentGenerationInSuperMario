@@ -2,6 +2,20 @@
     "configurations": [
         {
             "type": "java",
+            "name": "PlayLevel",
+            "request": "launch",
+            "mainClass": "PlayLevel",
+            "projectName": "ProceduralContentGenerationInSuperMario_c0b8d6f"
+        },
+        {
+            "type": "java",
+            "name": "InputGenerator",
+            "request": "launch",
+            "mainClass": "levelGenerators.rhythm.InputGenerator",
+            "projectName": "ProceduralContentGenerationInSuperMario_c0b8d6f"
+        },
+        {
+            "type": "java",
             "name": "GrammarTest",
             "request": "launch",
             "mainClass": "levelGenerators.rhythm.GrammarTest",

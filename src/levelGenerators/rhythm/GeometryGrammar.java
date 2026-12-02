@@ -28,7 +28,7 @@ public class GeometryGrammar {
     }
 
     /**
-     * Registers a weighted production rule.
+     * Registers a weighted production rule
      */
     private void addRule(
         GrammarSymbol source,
@@ -50,15 +50,15 @@ public class GeometryGrammar {
     }
 
     /**
-     * Initializes all grammar production rules.
+     * Initializes all grammar production rules
      */
     private void initializeGrammar() {
 
         // Moving productions
-        addRule(MOVING, FLAT_GROUND, 0.35);
-        addRule(MOVING, COIN_TRAIL, 0.25);
-        addRule(MOVING, OVERHEAD_BRICKS, 0.22);
-        addRule(MOVING, QUESTION_BLOCK, 0.18);
+        addRule(MOVING, FLAT_GROUND, 0.45);
+        addRule(MOVING, COIN_TRAIL, 0.30);
+        addRule(MOVING, OVERHEAD_BRICKS, 0.15);
+        addRule(MOVING, QUESTION_BLOCK, 0.10);
 
         // Balanced jumping productions
         addRule(JUMPING, GAP, 0.25);
@@ -70,35 +70,34 @@ public class GeometryGrammar {
         addRule(WAITING, REST_PLATFORM, 1.00);
 
         // Gap productions
-        addRule(GAP, SMALL_GAP, 0.45);
+        addRule(GAP, SMALL_GAP, 0.50);
         addRule(GAP, MEDIUM_GAP, 0.35);
-        addRule(GAP, LARGE_GAP, 0.20);
+        addRule(GAP, LARGE_GAP, 0.15);
 
         // Pipe productions
-        addRule(PIPE, SHORT_PIPE, 0.60);
-        addRule(PIPE, TALL_PIPE, 0.40);
+        addRule(PIPE, SHORT_PIPE, 0.70);
+        addRule(PIPE, TALL_PIPE, 0.30);
 
         // Enemy productions
-        addRule(ENEMY, GOOMBA, 0.55);
-        addRule(ENEMY, KOOPA, 0.45);
+        addRule(ENEMY, GOOMBA, 0.60);
+        addRule(ENEMY, KOOPA, 0.40);
 
         // Elevated platform productions
-        addRule(ELEVATED_PLATFORM, LOW_LEDGE, 0.60);
-        addRule(ELEVATED_PLATFORM, HIGH_LEDGE, 0.40);
+        addRule(ELEVATED_PLATFORM, LOW_LEDGE, 0.75);
+        addRule(ELEVATED_PLATFORM, HIGH_LEDGE, 0.25);
     }
 
     /**
-     * Expands a grammar symbol without constraints.
+     * Expands a grammar symbol without constraints
      */
     public GrammarSymbol expand(GrammarSymbol symbol) {
         return expand(symbol, terminal -> true);
     }
 
     /**
-     * Expands a grammar symbol while considering
-     * terminal geometry constraints.
+     * Expands a grammar symbol while considering terminal geometry constraints
      *
-     * Returns null if no valid production exists.
+     * Returns null if no valid production exists
      */
     public GrammarSymbol expand(
         GrammarSymbol symbol,
@@ -116,8 +115,7 @@ public class GeometryGrammar {
         List<ProductionRule> validRules =
             new ArrayList<>();
 
-        // Only retain productions that can reach
-        // at least one valid terminal symbol.
+        // Only retain productions that can reach at least one valid terminal symbol
         for (ProductionRule rule : rules) {
 
             if (canExpand(rule.getTarget(), constraint)) {
@@ -125,7 +123,7 @@ public class GeometryGrammar {
             }
         }
 
-        // No valid terminal geometry is available.
+        // No valid terminal geometry is available
         if (validRules.isEmpty()) {
             return null;
         }
@@ -139,8 +137,7 @@ public class GeometryGrammar {
     }
 
     /**
-     * Determines whether a symbol can eventually
-     * expand into a valid terminal symbol.
+     * Determines whether a symbol can eventually expand into a valid terminal symbol
      */
     private boolean canExpand(
         GrammarSymbol symbol,
@@ -164,7 +161,7 @@ public class GeometryGrammar {
     }
 
     /**
-     * Retrieves all outgoing production rules.
+     * Retrieves all outgoing production rules
      */
     private List<ProductionRule> getRules(
         GrammarSymbol symbol
@@ -181,8 +178,7 @@ public class GeometryGrammar {
     }
 
     /**
-     * Performs weighted random selection among
-     * eligible production rules.
+     * Performs weighted random selection among eligible production rules
      */
     private ProductionRule selectRule(
         List<ProductionRule> rules
@@ -211,7 +207,7 @@ public class GeometryGrammar {
             }
         }
 
-        // Protect against floating-point rounding errors.
+        // Protect against floating-point rounding errors
         return rules.get(rules.size() - 1);
     }
 }

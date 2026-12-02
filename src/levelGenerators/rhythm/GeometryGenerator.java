@@ -22,8 +22,7 @@ public class GeometryGenerator {
     private static final int MOVEMENT_START_BUFFER = 1;
     private static final int MOVEMENT_END_BUFFER = 2;
 
-	// Begin prioritizing missing categories before
-	// the remaining jumping opportunities run out.
+	// Begin prioritizing missing categories before the remaining jumping opportunities run out.
 	private static final int DIVERSITY_PRIORITY_BUFFER = 2;
 
     // Core generation components
@@ -41,8 +40,7 @@ public class GeometryGenerator {
         new EnumMap<>(GrammarSymbol.class);
 
     /**
-     * Initializes the geometry generator and its
-     * associated generation components.
+     * Initializes the geometry generator and its associated generation components.
      */
     public GeometryGenerator(MarioLevelModel model) {
         this.model = model;
@@ -60,8 +58,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Registers the geometry associated with each
-     * terminal grammar symbol.
+     * Registers the geometry associated with each terminal grammar symbol
      */
     private void initializeGeometries() {
 
@@ -138,8 +135,7 @@ public class GeometryGenerator {
     }
 
 	/**
-	 * Generates geometry from rhythm actions while
-	 * encouraging minimum geometry diversity.
+	 * Generates geometry from rhythm actions while encouraging minimum geometry diversity
 	 */
 	public void run() {
 
@@ -167,7 +163,7 @@ public class GeometryGenerator {
 				case JUMP -> GrammarSymbol.JUMPING;
 			};
 
-			// Generate optional movement decorations.
+			// Generate optional movement decorations
 			if (symbol == GrammarSymbol.MOVING) {
 
 				if (generateMovementGeometry(action, groundY)) {
@@ -179,7 +175,7 @@ public class GeometryGenerator {
 
 			attemptedPlacements++;
 
-			// Generate jumping or waiting geometry.
+			// Generate jumping or waiting geometry
 			if (generateGeometry(
 				symbol,
 				x,
@@ -190,8 +186,7 @@ public class GeometryGenerator {
 				successfulPlacements++;
 			}
 
-			// A jumping opportunity has now been consumed,
-			// regardless of whether placement succeeded.
+			// A jumping opportunity has now been consumed, regardless of whether placement succeeded
 			if (symbol == GrammarSymbol.JUMPING) {
 				remainingJumps--;
 			}
@@ -208,8 +203,7 @@ public class GeometryGenerator {
 
 
 	/**
-	 * Expands the grammar using eligible geometry
-	 * productions and minimum diversity requirements.
+	 * Expands the grammar using eligible geometry productions and minimum diversity requirements
 	 */
 	private boolean generateGeometry(
 		GrammarSymbol action,
@@ -225,7 +219,7 @@ public class GeometryGenerator {
 			duration
 		);
 
-		// Select geometry using diversity-aware expansion.
+		// Select geometry using diversity-aware expansion
 		GrammarSymbol terminal = selectGeometry(
 			action,
 			x,
@@ -246,7 +240,7 @@ public class GeometryGenerator {
 
 		GeometryBase geometry = geometries.get(terminal);
 
-		// Select an eligible geometry variant.
+		// Select an eligible geometry variant
 		GeometryVariant variant = geometry.pickVariant(
 			candidate -> isValidVariant(
 				action,
@@ -268,7 +262,7 @@ public class GeometryGenerator {
 			return false;
 		}
 
-		// Build geometry and update constraints/statistics.
+		// Build geometry and update constraints/statistics
 		placeGeometry(
 			terminal,
 			geometry,
@@ -292,14 +286,13 @@ public class GeometryGenerator {
 
 
     /**
-     * Generates optional decorations and rewards
-     * within a movement segment.
+     * Generates optional decorations and rewards within a movement segment
      */
     private boolean generateMovementGeometry(
         InputGenerator.InputState movement,
         int groundY
     ) {
-        // Avoid generating decorations during jumps.
+        // Avoid generating decorations during jumps
         if (overlapsJump(movement)) {
             return false;
         }
@@ -310,21 +303,21 @@ public class GeometryGenerator {
         float duration =
             movement.endTime() - movement.startTime();
 
-        // Reserve space at both ends of the segment.
+        // Reserve space at both ends of the segment
         int minX = startX + MOVEMENT_START_BUFFER;
         int maxEndX = endX - MOVEMENT_END_BUFFER;
 
-        // Ensure the movement segment has usable space.
+        // Ensure the movement segment has usable space
         if (maxEndX <= minX) {
             return false;
         }
 
-        // Expand MOVING using eligible productions.
+        // Expand MOVING using eligible productions
         GrammarSymbol terminal = geometryGrammar.expand(
             GrammarSymbol.MOVING,
             symbol -> {
 
-                // Flat ground is always a valid production.
+                // Flat ground is always a valid production
                 if (symbol == GrammarSymbol.FLAT_GROUND) {
                     return true;
                 }
@@ -335,7 +328,7 @@ public class GeometryGenerator {
                     return false;
                 }
 
-                // Check all diversity constraints.
+                // Check all diversity constraints
                 if (!constraints.canGenerate(
                     symbol,
                     geometry.getCategory()
@@ -343,8 +336,7 @@ public class GeometryGenerator {
                     return false;
                 }
 
-                // Ensure at least one variant has a
-                // valid position within the segment.
+                // Ensure at least one variant has a valid position within the segment
                 return geometry.hasValidVariant(
                     variant -> !getValidMovementPositions(
                         geometry,
@@ -358,7 +350,7 @@ public class GeometryGenerator {
             }
         );
 
-        // Flat ground intentionally preserves existing terrain.
+        // Flat ground intentionally preserves existing terrain
         if (terminal == null ||
             terminal == GrammarSymbol.FLAT_GROUND) {
 
@@ -367,8 +359,7 @@ public class GeometryGenerator {
 
         GeometryBase geometry = geometries.get(terminal);
 
-        // Select a weighted variant with at least
-        // one valid placement position.
+        // Select a weighted variant with at least one valid placement position
         GeometryVariant variant = geometry.pickVariant(
             candidate -> !getValidMovementPositions(
                 geometry,
@@ -384,7 +375,7 @@ public class GeometryGenerator {
             return false;
         }
 
-        // Retrieve all valid positions for the selected variant.
+        // Retrieve all valid positions for the selected variant
         List<Integer> validPositions =
             getValidMovementPositions(
                 geometry,
@@ -399,12 +390,12 @@ public class GeometryGenerator {
             return false;
         }
 
-        // Randomly select an eligible starting position.
+        // Randomly select an eligible starting position
         int x = validPositions.get(
             random.nextInt(validPositions.size())
         );
 
-        // Build and record the selected geometry.
+        // Build and record the selected geometry
         placeGeometry(
             terminal,
             geometry,
@@ -427,8 +418,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Constructs the selected geometry and updates
-     * placement constraints and terminal statistics.
+     * Constructs the selected geometry and updates placement constraints and terminal statistics
      */
     private void placeGeometry(
         GrammarSymbol terminal,
@@ -437,7 +427,7 @@ public class GeometryGenerator {
         int x,
         int groundY
     ) {
-        // Build the exact variant that passed validation.
+        // Build the exact variant that passed validation
         geometry.buildGeometry(
             variant,
             model,
@@ -445,7 +435,7 @@ public class GeometryGenerator {
             groundY
         );
 
-        // Record spatial and diversity information.
+        // Record spatial and diversity information
         constraints.recordPlacement(
             terminal,
             geometry.getCategory(),
@@ -453,7 +443,7 @@ public class GeometryGenerator {
             x
         );
 
-        // Record terminal geometry distribution.
+        // Record terminal geometry distribution
         terminalCounts.merge(
             terminal,
             1,
@@ -462,8 +452,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Determines whether a terminal geometry satisfies
-     * diversity constraints and has a valid variant.
+     * Determines whether a terminal geometry satisfies diversity constraints and has a valid variant
      */
     private boolean canGenerateGeometry(
         GrammarSymbol terminal,
@@ -478,7 +467,7 @@ public class GeometryGenerator {
             return false;
         }
 
-        // Check all diversity constraints.
+        // Check all diversity constraints
         if (!constraints.canGenerate(
             terminal,
             geometry.getCategory()
@@ -486,7 +475,7 @@ public class GeometryGenerator {
             return false;
         }
 
-        // Determine whether at least one valid variant exists.
+        // Determine whether at least one valid variant exists
         return geometry.hasValidVariant(
             variant -> isValidVariant(
                 action,
@@ -500,8 +489,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Finds all valid positions for a geometry variant
-     * within a movement segment.
+     * Finds all valid positions for a geometry variant within a movement segment
      */
     private List<Integer> getValidMovementPositions(
         GeometryBase geometry,
@@ -513,7 +501,7 @@ public class GeometryGenerator {
     ) {
         List<Integer> positions = new ArrayList<>();
 
-        // Test every possible starting position.
+        // Test every possible starting position
         for (int x = minX;
              x + variant.width() <= maxEndX;
              x++) {
@@ -534,8 +522,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Determines whether an individual geometry variant
-     * satisfies placement and jump requirements.
+     * Determines whether an individual geometry variant satisfies placement and jump requirements
      */
     private boolean isValidVariant(
         GrammarSymbol action,
@@ -545,7 +532,7 @@ public class GeometryGenerator {
         int groundY,
         float duration
     ) {
-        // Check boundaries and geometry spacing.
+        // Check boundaries and geometry spacing
         boolean validPlacement = constraints.canPlace(
             geometry.getCategory(),
             variant,
@@ -554,8 +541,7 @@ public class GeometryGenerator {
             groundY
         );
 
-        // Jump compatibility is only required
-        // for jumping actions.
+        // Jump compatibility is only required for jumping actions
         boolean validJump =
             action != GrammarSymbol.JUMPING
             || geometry.isJumpCompatible(
@@ -567,8 +553,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Determines whether a movement interval overlaps
-     * any jumping interval.
+     * Determines whether a movement interval overlaps any jumping interval
      */
     private boolean overlapsJump(
         InputGenerator.InputState movement
@@ -589,7 +574,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Combines rhythm actions in chronological order.
+     * Combines rhythm actions in chronological order
      */
     private List<InputGenerator.InputState> getActions() {
 
@@ -609,10 +594,9 @@ public class GeometryGenerator {
     }
 
     /**
-     * Converts accumulated movement time into
-     * horizontal position.
+     * Converts accumulated movement time into horizontal position
      *
-     * Waiting does not increase horizontal distance.
+     * Waiting does not increase horizontal distance
      */
     private int timeToX(float time) {
 
@@ -646,8 +630,7 @@ public class GeometryGenerator {
     }
 
     /**
-     * Displays generation statistics, category
-     * distribution, and terminal geometry distribution.
+     * Displays generation statistics, category distribution, and terminal geometry distribution
      */
     private void printGenerationSummary(
         int attemptedPlacements,
@@ -702,7 +685,7 @@ public class GeometryGenerator {
                 + (successfulPlacements + movementPlacements)
         );
 
-        // Display geometry category distribution.
+        // Display geometry category distribution
         System.out.println(
             "\n===== GEOMETRY DISTRIBUTION ====="
         );
@@ -717,14 +700,14 @@ public class GeometryGenerator {
             );
         }
 
-        // Display individual terminal geometry counts.
+        // Display individual terminal geometry counts
         System.out.println(
             "\n===== TERMINAL DISTRIBUTION ====="
         );
 
         for (GrammarSymbol symbol : GrammarSymbol.values()) {
 
-            // Exclude non-terminals and flat ground.
+            // Exclude non-terminals and flat ground
             if (!symbol.isTerminal() ||
                 symbol == GrammarSymbol.FLAT_GROUND) {
 
@@ -740,8 +723,7 @@ public class GeometryGenerator {
     }
 
 	/**
-	 * Displays whether minimum geometry diversity
-	 * targets were satisfied.
+	 * Displays whether minimum geometry diversity targets were satisfied
 	 */
 	private void printDiversitySummary() {
 
@@ -786,9 +768,7 @@ public class GeometryGenerator {
 	}
 
 	/**
-	 * Selects a geometry using weighted grammar expansion
-	 * while prioritizing minimum diversity requirements
-	 * when necessary.
+	 * Selects a geometry using weighted grammar expansion while prioritizing minimum diversity requirements when necessary
 	 */
 	private GrammarSymbol selectGeometry(
 		GrammarSymbol action,
@@ -807,8 +787,7 @@ public class GeometryGenerator {
 
 		if (prioritizeDiversity) {
 
-			// Attempt to select a geometry belonging
-			// to an underrepresented category.
+			// Attempt to select a geometry belonging to an underrepresented category
 			GrammarSymbol prioritized = geometryGrammar.expand(
 				action,
 				symbol -> {
@@ -822,13 +801,12 @@ public class GeometryGenerator {
 					GeometryCategory category =
 						geometry.getCategory();
 
-					// Only consider categories that have
-					// not satisfied their minimum targets.
+					// Only consider categories that have not satisfied their minimum targets
 					if (constraints.getCategoryDeficit(category) == 0) {
 						return false;
 					}
 
-					// Preserve all existing constraints.
+					// Preserve all existing constraints
 					return canGenerateGeometry(
 						symbol,
 						action,
@@ -850,8 +828,7 @@ public class GeometryGenerator {
 			}
 		}
 
-		// Fall back to normal weighted grammar expansion
-		// if no prioritized geometry can be generated.
+		// Fall back to normal weighted grammar expansion if no prioritized geometry can be generated
 		return geometryGrammar.expand(
 			action,
 			symbol -> canGenerateGeometry(

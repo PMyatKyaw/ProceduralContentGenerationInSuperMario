@@ -6,7 +6,6 @@ import java.util.Map;
 import levelGenerators.rhythm.GeometryGrammar;
 import levelGenerators.rhythm.GrammarSymbol;
 
-// DELETE FILE ONCE DONE 
 // Tests that the grammar outputs the expected probabilities
 public class GrammarTest {
 

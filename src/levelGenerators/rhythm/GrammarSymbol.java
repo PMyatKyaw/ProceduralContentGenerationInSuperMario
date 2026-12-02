@@ -47,8 +47,7 @@ public enum GrammarSymbol {
     }
 
     /**
-     * Determines whether this symbol represents a
-     * terminal geometry that requires no further expansion.
+     * Determines whether this symbol represents a terminal geometry that requires no further expansion
      */
     public boolean isTerminal() {
         return terminal;

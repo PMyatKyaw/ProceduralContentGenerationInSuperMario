@@ -21,7 +21,7 @@ public class GenerateLevel {
     }
 
     // Testing configuration
-    private static final TestMode TEST_MODE = TestMode.BATCH;
+    private static final TestMode TEST_MODE = TestMode.AGENT;
     private static final int NUM_TEST_LEVELS = 20;
 
     // Level configuration

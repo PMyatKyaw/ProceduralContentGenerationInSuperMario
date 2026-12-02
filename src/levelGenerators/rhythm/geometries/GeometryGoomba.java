@@ -5,18 +5,26 @@ import java.util.Random;
 import engine.core.MarioLevelModel;
 import levelGenerators.rhythm.GeometryCategory;
 
+/**
+ * Goomba encounters.
+ *
+ * y is the row directly above the ground (getYOffset() = -1),
+ * where enemies stand.
+ */
 public class GeometryGoomba extends GeometryBase {
 
     public GeometryGoomba(Random random) {
         super(random);
 
-        addVariant(
-            1.2,    // Weight
-            1,      // Width
-            1,      // Height
-            0,      // Depth
-            0.5f    // Minimum jump duration
-        );
+        // Variant 0: single goomba.
+        addVariant(1.0, 1, 1, 0, 0.5f);
+
+        // Variant 1: goomba pair, the classic double stomp.
+        addVariant(0.6, 3, 1, 0, 1.0f);
+
+        // Variant 2: winged goomba that hops, which changes the
+        // timing of the jump.
+        addVariant(0.35, 1, 1, 0, 1.0f);
     }
 
     @Override
@@ -32,13 +40,15 @@ public class GeometryGoomba extends GeometryBase {
         int y
     ) {
         switch (variantNum) {
-            case 0:
-                model.setBlock(
-                    x,
-                    y,
-                    MarioLevelModel.GOOMBA
-                );
-                break;
+
+            case 0 -> model.setBlock(x, y, MarioLevelModel.GOOMBA);
+
+            case 1 -> {
+                model.setBlock(x, y, MarioLevelModel.GOOMBA);
+                model.setBlock(x + 2, y, MarioLevelModel.GOOMBA);
+            }
+
+            case 2 -> model.setBlock(x, y, MarioLevelModel.GOOMBA_WINGED);
         }
     }
 

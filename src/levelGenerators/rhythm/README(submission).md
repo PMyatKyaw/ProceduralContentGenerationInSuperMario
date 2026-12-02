@@ -93,7 +93,7 @@ The current minimum and maximum category targets are designed for 150-tile level
 | Gap | 1 | 4 |
 | Pipe | 1 | 4 |
 | Enemy | 2 | 4 |
-| Elevated platform | 1 | 3 |
+| Elevated platform | 1 | 4 |
 | Decoration | 0 | Unlimited |
 
 ## 4. Running the Generator

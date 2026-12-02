@@ -148,14 +148,103 @@ public abstract class GeometryBase {
     }
 
     /**
+     * How much longer than a variant's minimum jump duration
+     * a jump may be and still use that variant (exclusive).
+     *
+     * With 0.5 s and 1.0 s jumps, this pairs short jumps with
+     * small obstacles and long jumps with large obstacles, so
+     * the level geometry visibly follows the rhythm instead of
+     * long jumps landing on one-tile obstacles.
+     */
+    private static final float JUMP_MATCH_TOLERANCE = 0.5f;
+
+    /**
      * Determines whether a variant is compatible
      * with the generated jump duration.
+     *
+     * A variant is compatible when the jump is at least its
+     * minimum duration, but less than
+     * minimum + JUMP_MATCH_TOLERANCE.
      */
     public boolean isJumpCompatible(
         GeometryVariant variant,
         float jumpDuration
     ) {
-        return jumpDuration >= variant.minJumpDuration();
+        float min = variant.minJumpDuration();
+
+        return jumpDuration >= min
+            && jumpDuration < min + JUMP_MATCH_TOLERANCE;
+    }
+
+    // ------------------------------------------------------------
+    // Shared drawing helpers used by the concrete geometries.
+    // ------------------------------------------------------------
+
+    /** Removes ground from row y to the bottom of the map. */
+    protected static void carvePit(
+        MarioLevelModel model, int x, int y, int width
+    ) {
+        model.setRectangle(
+            x, y, width, model.getHeight() - y,
+            MarioLevelModel.EMPTY
+        );
+    }
+
+    /** Fills a solid ground column from topY to the bottom of the map. */
+    protected static void groundPillar(
+        MarioLevelModel model, int x, int topY, int width
+    ) {
+        model.setRectangle(
+            x, topY, width, model.getHeight() - topY,
+            MarioLevelModel.GROUND
+        );
+    }
+
+    /**
+     * Draws a pipe whose top row is topY. If withFlower is set, the
+     * pipe's top-left tile becomes a piranha-plant pipe tile.
+     */
+    protected static void pipe(
+        MarioLevelModel model, int x, int topY,
+        int height, boolean withFlower
+    ) {
+        model.setRectangle(x, topY, 2, height, MarioLevelModel.PIPE);
+
+        if (withFlower) {
+            model.setBlock(x, topY, MarioLevelModel.PIPE_FLOWER);
+        }
+    }
+
+    /**
+     * Draws coins at heights above baseY, one column per entry
+     * (heights[i] tiles above baseY in column x + i).
+     */
+    protected static void coinShape(
+        MarioLevelModel model, int x, int baseY, int[] heights
+    ) {
+        for (int i = 0; i < heights.length; i++) {
+            model.setBlock(
+                x + i, baseY - heights[i], MarioLevelModel.COIN
+            );
+        }
+    }
+
+    /**
+     * Draws a jump-through platform at row y with a decorative,
+     * non-solid trunk of trunkHeight rows underneath it.
+     */
+    protected static void platformWithTrunk(
+        MarioLevelModel model, int x, int y,
+        int width, int trunkHeight
+    ) {
+        if (trunkHeight > 0) {
+            model.setRectangle(
+                x, y + 1, width, trunkHeight,
+                MarioLevelModel.PLATFORM_BACKGROUND
+            );
+        }
+
+        model.setRectangle(x, y, width, 1, MarioLevelModel.PLATFORM);
     }
 
     public int getYOffset() {

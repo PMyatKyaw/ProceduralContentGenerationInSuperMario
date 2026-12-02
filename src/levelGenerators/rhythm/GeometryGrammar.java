@@ -55,10 +55,10 @@ public class GeometryGrammar {
     private void initializeGrammar() {
 
         // Moving productions
-        addRule(MOVING, FLAT_GROUND, 0.45);
-        addRule(MOVING, COIN_TRAIL, 0.30);
-        addRule(MOVING, OVERHEAD_BRICKS, 0.15);
-        addRule(MOVING, QUESTION_BLOCK, 0.10);
+        addRule(MOVING, FLAT_GROUND, 0.35);
+        addRule(MOVING, COIN_TRAIL, 0.25);
+        addRule(MOVING, OVERHEAD_BRICKS, 0.22);
+        addRule(MOVING, QUESTION_BLOCK, 0.18);
 
         // Balanced jumping productions
         addRule(JUMPING, GAP, 0.25);
@@ -70,21 +70,21 @@ public class GeometryGrammar {
         addRule(WAITING, REST_PLATFORM, 1.00);
 
         // Gap productions
-        addRule(GAP, SMALL_GAP, 0.50);
+        addRule(GAP, SMALL_GAP, 0.45);
         addRule(GAP, MEDIUM_GAP, 0.35);
-        addRule(GAP, LARGE_GAP, 0.15);
+        addRule(GAP, LARGE_GAP, 0.20);
 
         // Pipe productions
-        addRule(PIPE, SHORT_PIPE, 0.70);
-        addRule(PIPE, TALL_PIPE, 0.30);
+        addRule(PIPE, SHORT_PIPE, 0.60);
+        addRule(PIPE, TALL_PIPE, 0.40);
 
         // Enemy productions
-        addRule(ENEMY, GOOMBA, 0.60);
-        addRule(ENEMY, KOOPA, 0.40);
+        addRule(ENEMY, GOOMBA, 0.55);
+        addRule(ENEMY, KOOPA, 0.45);
 
         // Elevated platform productions
-        addRule(ELEVATED_PLATFORM, LOW_LEDGE, 0.75);
-        addRule(ELEVATED_PLATFORM, HIGH_LEDGE, 0.25);
+        addRule(ELEVATED_PLATFORM, LOW_LEDGE, 0.60);
+        addRule(ELEVATED_PLATFORM, HIGH_LEDGE, 0.40);
     }
 
     /**

@@ -22,6 +22,10 @@ public class GeometryConstraints {
     private static final int MAX_CONSECUTIVE_GEOMETRY = 2;
     private static final int MAX_CONSECUTIVE_CATEGORY = 2;
 
+    // The same decoration (e.g. coin trail) may not appear
+    // twice in a row, so movement sections stay varied.
+    private static final int MAX_CONSECUTIVE_DECORATION = 1;
+
     // Minimum geometry diversity targets
     private static final int MIN_GAPS = 1;
     private static final int MIN_PIPES = 1;
@@ -32,7 +36,7 @@ public class GeometryConstraints {
     private static final int MAX_GAPS = 4;
     private static final int MAX_PIPES = 4;
     private static final int MAX_ENEMIES = 4;
-    private static final int MAX_ELEVATED_PLATFORMS = 3;
+    private static final int MAX_ELEVATED_PLATFORMS = 4;
 
     
 
@@ -43,6 +47,10 @@ public class GeometryConstraints {
     // Terminal-symbol repetition tracking
     private GrammarSymbol lastGeometryType = null;
     private int consecutiveGeometryCount = 0;
+
+    // Decoration repetition tracking
+    private GrammarSymbol lastDecorationType = null;
+    private int consecutiveDecorationCount = 0;
 
     // Category repetition tracking
     private GeometryCategory lastCategory = null;
@@ -162,6 +170,31 @@ public class GeometryConstraints {
     }
 
     /**
+     * Prevents the same decoration from being placed
+     * more than MAX_CONSECUTIVE_DECORATION times in a row.
+     * Obstacles are handled by canRepeatGeometry().
+     *
+     * Rest platforms are exempt: they are the only production
+     * for WAITING, so blocking them would leave waits empty.
+     */
+    public boolean canRepeatDecoration(
+        GrammarSymbol type,
+        GeometryCategory category
+    ) {
+        if (category != GeometryCategory.DECORATION
+                || type == GrammarSymbol.REST_PLATFORM) {
+            return true;
+        }
+
+        if (type != lastDecorationType) {
+            return true;
+        }
+
+        return consecutiveDecorationCount
+            < MAX_CONSECUTIVE_DECORATION;
+    }
+
+    /**
      * Returns the number of successfully placed
      * geometries belonging to a category.
      */
@@ -198,6 +231,7 @@ public class GeometryConstraints {
         GeometryCategory category
     ) {
         return canRepeatGeometry(type)
+            && canRepeatDecoration(type, category)
             && canRepeatCategory(category)
             && canAddCategory(category);
     }
@@ -219,8 +253,10 @@ public class GeometryConstraints {
         lastGeometryEndX = x + variant.width();
 
         // Decorations do not affect obstacle-specific
-        // spacing or repetition tracking.
+        // spacing or repetition tracking, but they do
+        // have their own repetition tracking.
         if (category == GeometryCategory.DECORATION) {
+            updateDecorationRepetition(type);
             return;
         }
 
@@ -241,6 +277,20 @@ public class GeometryConstraints {
         } else {
             lastGeometryType = type;
             consecutiveGeometryCount = 1;
+        }
+    }
+
+    /**
+     * Updates consecutive decoration counts.
+     */
+    private void updateDecorationRepetition(
+        GrammarSymbol type
+    ) {
+        if (type == lastDecorationType) {
+            consecutiveDecorationCount++;
+        } else {
+            lastDecorationType = type;
+            consecutiveDecorationCount = 1;
         }
     }
 
@@ -269,6 +319,9 @@ public class GeometryConstraints {
 
         lastGeometryType = null;
         consecutiveGeometryCount = 0;
+
+        lastDecorationType = null;
+        consecutiveDecorationCount = 0;
 
         lastCategory = null;
         consecutiveCategoryCount = 0;

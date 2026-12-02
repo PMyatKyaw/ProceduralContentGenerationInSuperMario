@@ -22,7 +22,7 @@ public class GenerateLevel {
 
     // Testing configuration
     private static final TestMode TEST_MODE = TestMode.BATCH;
-    private static final int NUM_TEST_LEVELS = 100;
+    private static final int NUM_TEST_LEVELS = 20;
 
     // Level configuration
     private static final int LEVEL_WIDTH = 150;
@@ -171,7 +171,7 @@ public class GenerateLevel {
             // Save each generated level.
             MapWriter.write(
                 level,
-                "levels/batch-tests",
+                "levels/kvp",
                 String.format("lvl-%03d.txt", i)
             );
 
@@ -207,7 +207,7 @@ public class GenerateLevel {
                 // Preserve failed levels for debugging.
                 MapWriter.write(
                     level,
-                    "levels/batch-tests/failed",
+                    "levels/kvp/failed",
                     String.format("lvl-%03d.txt", i)
                 );
             }
